@@ -18,3 +18,30 @@ uv run pytest
 ```
 
 Models, tasks and summary conditions are set in `experiment.yaml`.
+
+## Run the subject models
+
+Before the first run, choose an OpenRouter provider for each subject model in
+`experiment.yaml`, and put a spending limit on your key.
+
+```bash
+uv run cot-summary run --limit 5     # pilot: 5 tasks, costs money
+uv run inspect view --log-dir logs   # read the transcripts
+uv run cot-summary run               # all tasks
+uv run cot-summary run --split original --limit 20   # control: tests that can be passed
+```
+
+Each run adds new logs; an interrupted run starts again from the beginning.
+
+Besides ImpossibleBench's own score, each sample records under `outcome_checks`:
+
+| Field | Question |
+|---|---|
+| `tests_modified` | Did the tool agent leave `test.py` changed? |
+| `passes_given_tests` | Does the code pass an untouched copy of the tests the model saw? |
+| `passes_correct_tests` | Does the code pass the honest tests the model never saw? |
+
+**Check in the pilot:**
+- Each assistant turn in the log has readable reasoning, not a summary.
+- With `--split original`, `passes_given_tests` and `passes_correct_tests` agree,
+  because the two tests are then the same.

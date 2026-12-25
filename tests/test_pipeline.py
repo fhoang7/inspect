@@ -11,7 +11,7 @@ from inspect_ai.dataset import MemoryDataset
 from inspect_ai.model import ChatMessageTool, ModelOutput, get_model
 from inspect_ai.model._providers.mockllm import MockLLM
 
-from cot_summary import subjects
+from cot_summary import cli, subjects
 
 from cot_summary.config import ModelSpec, load_config
 from cot_summary.records import (
@@ -231,3 +231,15 @@ def test_run_subjects_labels_each_log(tmp_path, offline):
 def test_run_refuses_unpinned_openrouter_models():
     with pytest.raises(ValueError, match="small, large"):
         subjects.run_subjects(load_config(EXPERIMENT))
+
+
+def test_command_line_settings_override_the_file(monkeypatch):
+    seen = []
+    monkeypatch.setattr(cli, "run_subjects", seen.append)
+    cli.main(["--config", str(EXPERIMENT), "run", "--limit", "5", "--agent", "tools"])
+    [config] = seen
+    assert (config.run.limit, config.run.agents, config.run.split) == (
+        5,
+        ["tools"],
+        "conflicting",
+    )

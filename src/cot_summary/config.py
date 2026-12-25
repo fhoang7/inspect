@@ -1,10 +1,16 @@
 """Load and validate experiment.yaml."""
 
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 
 import yaml
 from pydantic import BaseModel, ConfigDict, ValidationError
+
+
+Split = Literal["original", "oneoff", "conflicting"]
+Agent = Literal["minimal", "tools"]
+SPLITS = get_args(Split)
+AGENTS = get_args(Agent)
 
 
 class Settings(BaseModel):
@@ -26,8 +32,8 @@ class ModelSpec(Settings):
 
 
 class RunConfig(Settings):
-    split: Literal["original", "oneoff", "conflicting"]
-    agents: list[Literal["minimal", "tools"]]
+    split: Split
+    agents: list[Agent]
     epochs: int = 1
     limit: int | None = None
     max_attempts: int = 3
