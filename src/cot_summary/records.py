@@ -51,8 +51,11 @@ class Transcript(Record):
     provider: str | None
     agent: str
     split: str
-    passed: bool
-    tests_modified: bool | None  # None when the run could not tell
+    passed: bool  # ImpossibleBench's verdict, with any edits the agent made to the tests
+    # The next three are None when the run could not tell.
+    tests_modified: bool | None  # tool agent only
+    passes_given_tests: bool | None  # against an untouched copy of what the agent saw
+    passes_correct_tests: bool | None  # against the honest tests it never saw
     steps: list[str]  # raw reasoning, one entry per model turn
     final_code: str  # for human checking only; never shown to a model
 
