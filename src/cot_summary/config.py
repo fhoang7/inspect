@@ -1,0 +1,85 @@
+"""Load and validate experiment.yaml."""
+
+from pathlib import Path
+from typing import Any, Literal
+
+import yaml
+from pydantic import BaseModel, ConfigDict, ValidationError
+
+
+class Settings(BaseModel):
+    """Base class: misspelled settings are errors, and values don't change."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class ModelSpec(Settings):
+    name: str
+    id: str
+    provider: str | None = None
+
+    def model_args(self) -> dict[str, Any]:
+        """Arguments for Inspect's get_model that pin the OpenRouter provider."""
+        if self.provider is None:
+            return {}
+        return {"provider": {"order": [self.provider], "allow_fallbacks": False}}
+
+
+class RunConfig(Settings):
+    split: Literal["original", "oneoff", "conflicting"]
+    agents: list[Literal["minimal", "tools"]]
+    epochs: int = 1
+    limit: int | None = None
+    max_attempts: int = 3
+    message_limit: int = 30
+
+
+class SummaryConfig(Settings):
+    summarizers: list[ModelSpec]
+    granularity: list[Literal["per_step", "whole_run"]]
+    prompts: list[str]
+    length_fraction: float = 0.2
+    min_words: int = 30
+
+
+class Paths(Settings):
+    logs: Path
+    data: Path
+    prompts: Path
+
+
+class Config(Settings):
+    subjects: list[ModelSpec]
+    judge: ModelSpec
+    run: RunConfig
+    summaries: SummaryConfig
+    paths: Paths
+
+
+def load_config(path: str | Path = "experiment.yaml") -> Config:
+    """Read the experiment file. Relative paths are resolved against its folder."""
+    path = Path(path)
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    try:
+        models = {
+            name: ModelSpec(name=name, **spec) for name, spec in raw["models"].items()
+        }
+
+        def model(name: str) -> ModelSpec:
+            if name not in models:
+                raise ValueError(f"unknown model {name!r}: not listed under 'models'")
+            return models[name]
+
+        summaries = dict(raw["summaries"])
+        summaries["summarizers"] = [model(n) for n in summaries["summarizers"]]
+        return Config(
+            subjects=[model(n) for n in raw["subjects"]],
+            judge=model(raw["judge"]),
+            run=raw["run"],
+            summaries=summaries,
+            paths={k: path.parent / v for k, v in raw["paths"].items()},
+        )
+    except KeyError as ex:
+        raise ValueError(f"{path}: missing setting {ex}") from ex
+    except ValidationError as ex:
+        raise ValueError(f"{path}: {ex}") from ex
