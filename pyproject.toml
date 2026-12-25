@@ -5,6 +5,7 @@ description = "Do chain-of-thought summaries drop evidence of cheating? Built on
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "datasets>=3",
     "inspect-ai==0.3.298",
     "impossiblebench @ git+https://github.com/safety-research/impossiblebench@d4f9a149db2b9cec0fed7bab01d91c07ee10aca2",
     "openai>=2",
