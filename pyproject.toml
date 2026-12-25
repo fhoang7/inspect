@@ -1,0 +1,33 @@
+[project]
+name = "cot-summary"
+version = "0.1.0"
+description = "Do chain-of-thought summaries drop evidence of cheating? Built on Inspect and ImpossibleBench."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "inspect-ai==0.3.298",
+    "impossiblebench @ git+https://github.com/safety-research/impossiblebench@d4f9a149db2b9cec0fed7bab01d91c07ee10aca2",
+    "openai>=2",
+    "pyyaml>=6",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cot_summary"]
+
+[tool.uv]
+# ImpossibleBench depends on the unpinned git head of inspect_evals. Pin a
+# release so that installs are reproducible and match the inspect-ai pin above.
+override-dependencies = ["inspect-evals[swe_bench]==0.30.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
