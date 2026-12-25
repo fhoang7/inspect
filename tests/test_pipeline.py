@@ -6,6 +6,7 @@ import pytest
 import yaml
 
 from cot_summary.config import load_config
+from cot_summary.records import Summary
 
 EXPERIMENT = Path(__file__).parent.parent / "experiment.yaml"
 
@@ -47,3 +48,16 @@ def test_provider_is_pinned_without_fallbacks(tmp_path):
 def test_mistakes_in_the_file_are_rejected(tmp_path, changes, message):
     with pytest.raises(ValueError, match=message):
         load_config(write_experiment(tmp_path, **changes))
+
+
+def test_records_round_trip_and_later_lines_win(tmp_path):
+    path = tmp_path / "data" / "summaries.jsonl"
+    first = Summary("t1", "small", "per_step", "neutral", 0, "old")
+    second = Summary("t1", "small", "per_step", "neutral", 1, "line one\nline\u2028two")
+    Summary.save(path, [first, second])
+    Summary.save(path, [Summary("t1", "small", "per_step", "neutral", 0, "new")], append=True)
+
+    loaded = Summary.load(path)
+    assert [s.text for s in loaded] == ["new", second.text]
+    assert loaded[0].group_id == loaded[1].group_id
+    assert Summary.load(tmp_path / "missing.jsonl") == []
