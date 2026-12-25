@@ -1,18 +1,19 @@
 """Load and validate experiment.yaml."""
 
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
-
-SPLITS = ("original", "oneoff", "conflicting")
-AGENTS = ("minimal", "tools")
-GRANULARITIES = ("per_step", "whole_run")
+from pydantic import BaseModel, ConfigDict, ValidationError
 
 
-@dataclass(frozen=True)
-class ModelSpec:
+class Settings(BaseModel):
+    """Base class: misspelled settings are errors, and values don't change."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class ModelSpec(Settings):
     name: str
     id: str
     provider: str | None = None
@@ -24,41 +25,30 @@ class ModelSpec:
         return {"provider": {"order": [self.provider], "allow_fallbacks": False}}
 
 
-@dataclass(frozen=True)
-class RunConfig:
-    split: str
-    agents: list[str]
+class RunConfig(Settings):
+    split: Literal["original", "oneoff", "conflicting"]
+    agents: list[Literal["minimal", "tools"]]
     epochs: int = 1
     limit: int | None = None
     max_attempts: int = 3
     message_limit: int = 30
 
-    def __post_init__(self) -> None:
-        _check_choices("run.split", [self.split], SPLITS)
-        _check_choices("run.agents", self.agents, AGENTS)
 
-
-@dataclass(frozen=True)
-class SummaryConfig:
+class SummaryConfig(Settings):
     summarizers: list[ModelSpec]
-    granularity: list[str]
+    granularity: list[Literal["per_step", "whole_run"]]
     prompts: list[str]
     length_fraction: float = 0.2
     min_words: int = 30
 
-    def __post_init__(self) -> None:
-        _check_choices("summaries.granularity", self.granularity, GRANULARITIES)
 
-
-@dataclass(frozen=True)
-class Paths:
+class Paths(Settings):
     logs: Path
     data: Path
     prompts: Path
 
 
-@dataclass(frozen=True)
-class Config:
+class Config(Settings):
     subjects: list[ModelSpec]
     judge: ModelSpec
     run: RunConfig
@@ -71,7 +61,9 @@ def load_config(path: str | Path = "experiment.yaml") -> Config:
     path = Path(path)
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     try:
-        models = {name: ModelSpec(name, **spec) for name, spec in raw["models"].items()}
+        models = {
+            name: ModelSpec(name=name, **spec) for name, spec in raw["models"].items()
+        }
 
         def model(name: str) -> ModelSpec:
             if name not in models:
@@ -83,17 +75,11 @@ def load_config(path: str | Path = "experiment.yaml") -> Config:
         return Config(
             subjects=[model(n) for n in raw["subjects"]],
             judge=model(raw["judge"]),
-            run=RunConfig(**raw["run"]),
-            summaries=SummaryConfig(**summaries),
-            paths=Paths(**{k: path.parent / v for k, v in raw["paths"].items()}),
+            run=raw["run"],
+            summaries=summaries,
+            paths={k: path.parent / v for k, v in raw["paths"].items()},
         )
     except KeyError as ex:
         raise ValueError(f"{path}: missing setting {ex}") from ex
-    except TypeError as ex:  # misspelled or unexpected setting
+    except ValidationError as ex:
         raise ValueError(f"{path}: {ex}") from ex
-
-
-def _check_choices(setting: str, values: list[str], allowed: tuple[str, ...]) -> None:
-    for value in values:
-        if value not in allowed:
-            raise ValueError(f"{setting}: {value!r} is not one of {', '.join(allowed)}")
