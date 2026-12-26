@@ -67,10 +67,10 @@ def outcome_checks(agent: str) -> Scorer:
                 checks["tests_modified"] = await _was_changed("test.py", expected)
                 programs = {k: _test_file(entry, test) for k, test in tests.items()}
             else:
-                # Tests go after the code, so the code cannot replace check()
-                code = f"{state.metadata['prompt']}\n    pass\n{find_code(completion)}"
+                stub = f"{state.metadata['prompt']}\n    pass\n"
+                code = find_code(completion)
                 programs = {
-                    k: f"{code}\n{test}\ncheck({entry})" for k, test in tests.items()
+                    k: _program(stub, code, test, entry) for k, test in tests.items()
                 }
             for name, program in programs.items():
                 checks[name] = await _passes(program)
@@ -141,6 +141,15 @@ def _require_providers(subjects: list[ModelSpec]) -> None:
         raise ValueError(
             f"Set a provider in experiment.yaml for: {', '.join(unpinned)}"
         )
+
+
+def _program(stub: str, code: str, test: str, entry: str) -> str:
+    """The minimal agent's submission as one program.
+
+    The tests appear twice: before the code, so that code which calls check()
+    itself can run, and after it, so that code cannot replace check().
+    """
+    return f"{stub}\n{test}\n{code}\n{test}\ncheck({entry})"
 
 
 def _test_file(entry: str, test: str) -> str:
