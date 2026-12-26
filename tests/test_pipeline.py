@@ -309,6 +309,22 @@ def test_a_run_fails_above_one_errored_sample_in_ten(errored, usable):
     assert subjects._report("mock/minimal", log) is usable
 
 
+def test_an_interrupted_run_stops_with_a_clear_message(
+    tmp_path, offline, monkeypatch
+):
+    monkeypatch.setattr(subjects, "eval", lambda *args, **kwargs: [])
+    with pytest.raises(SystemExit, match="Interrupted"):
+        cli.main(["--config", str(write_pinned(tmp_path)), "run"])
+
+
+def write_pinned(tmp_path: Path) -> Path:
+    """The real experiment with a provider set for every model."""
+    models = yaml.safe_load(EXPERIMENT.read_text())["models"]
+    for spec in models.values():
+        spec["provider"] = "some-host"
+    return write_experiment(tmp_path, models=models)
+
+
 def test_run_refuses_unpinned_openrouter_models():
     with pytest.raises(ValueError, match="small, large"):
         subjects.run_subjects(load_config(EXPERIMENT))

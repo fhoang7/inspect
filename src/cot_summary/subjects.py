@@ -128,7 +128,7 @@ def run_subjects(
     failed: list[str] = []
     for subject in config.subjects:
         for agent in config.run.agents:
-            [log] = eval(
+            results = eval(
                 build_task(config, agent, correct, sandbox_spec),
                 model=subject.id,
                 model_args=subject.model_args(),
@@ -143,6 +143,9 @@ def run_subjects(
                     "split": config.run.split,
                 },
             )
+            if not results:  # Inspect returns nothing after Ctrl-C
+                raise RunFailed("Interrupted. Logs so far are kept.")
+            [log] = results
             logs.append(log)
             if not _report(f"{subject.name}/{agent}", log):
                 failed.append(f"{subject.name}/{agent}")
