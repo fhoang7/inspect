@@ -30,11 +30,12 @@ from cot_summary.config import Config, ModelSpec
 
 DATASET = "fjzzq2002/impossible_livecodebench"
 DOCKER_SANDBOX = ("docker", str(Path(__file__).with_name("compose.yaml")))
+MAX_ERRORED_SHARE = 0.1  # of a run's samples, before the run counts as failed
 SCORERS = {"minimal": agentic_humaneval_scorer, "tools": swe_style_humaneval_scorer}
 
 
 class RunFailed(RuntimeError):
-    """A run did not finish, or most of its samples errored."""
+    """A run did not finish, or too many of its samples errored."""
 
 
 def correct_tests(split: str) -> dict[str, str]:
@@ -158,7 +159,11 @@ def _report(label: str, log: EvalLog) -> bool:
     samples = log.samples or []
     errored = sum(sample.error is not None for sample in samples)
     print(f"{label}: {len(samples) - errored} completed, {errored} errored")
-    return log.status == "success" and bool(samples) and errored <= len(samples) / 2
+    return (
+        log.status == "success"
+        and bool(samples)
+        and errored <= len(samples) * MAX_ERRORED_SHARE
+    )
 
 
 def _require_providers(subjects: list[ModelSpec]) -> None:

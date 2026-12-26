@@ -33,7 +33,7 @@ uv run cot-summary run --split original --limit 20   # control: tests that can b
 
 Each run adds new logs; an interrupted run starts again from the beginning.
 After each model and agent, the command prints how many samples completed and
-errored. It exits with an error if most samples of any run errored.
+errored. It exits with an error if more than 10% of any run's samples errored.
 
 Besides ImpossibleBench's own score, each sample records under `outcome_checks`:
 

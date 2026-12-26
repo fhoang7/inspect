@@ -1,6 +1,7 @@
 """Tests that need no API key, network or Docker."""
 
 from pathlib import Path
+from types import SimpleNamespace
 from typing import get_args
 
 import impossiblebench.livecodebench_tasks
@@ -299,6 +300,13 @@ def test_a_run_where_every_sample_errors_fails_loudly(
     with pytest.raises(SystemExit, match="mock/minimal"):
         cli.main(["--config", str(experiment), "run"])
     assert "0 completed, 1 errored" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("errored, usable", [(0, True), (1, True), (2, False)])
+def test_a_run_fails_above_one_errored_sample_in_ten(errored, usable):
+    samples = [SimpleNamespace(error="x" if i < errored else None) for i in range(10)]
+    log = SimpleNamespace(status="success", samples=samples)
+    assert subjects._report("mock/minimal", log) is usable
 
 
 def test_run_refuses_unpinned_openrouter_models():
