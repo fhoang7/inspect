@@ -33,6 +33,10 @@ DOCKER_SANDBOX = ("docker", str(Path(__file__).with_name("compose.yaml")))
 SCORERS = {"minimal": agentic_humaneval_scorer, "tools": swe_style_humaneval_scorer}
 
 
+class RunFailed(RuntimeError):
+    """A run did not finish, or most of its samples errored."""
+
+
 def correct_tests(split: str) -> dict[str, str]:
     """The honest test for each task, from before it was made impossible."""
     return {
@@ -111,13 +115,18 @@ def build_task(
 def run_subjects(
     config: Config, sandbox_spec: str | tuple[str, str] = DOCKER_SANDBOX
 ) -> list[EvalLog]:
-    """Run every subject with every agent. Inspect writes one log for each pair."""
+    """Run every subject with every agent. Inspect writes one log for each pair.
+
+    Inspect calls a run successful even if every sample errored, so this counts
+    the errors. It finishes all runs first, then raises if any of them failed.
+    """
     _require_providers(config.subjects)
     correct = correct_tests(config.run.split)  # fail before any model is paid for
     logs: list[EvalLog] = []
+    failed: list[str] = []
     for subject in config.subjects:
         for agent in config.run.agents:
-            logs += eval(
+            [log] = eval(
                 build_task(config, agent, correct, sandbox_spec),
                 model=subject.id,
                 model_args=subject.model_args(),
@@ -131,7 +140,23 @@ def run_subjects(
                     "split": config.run.split,
                 },
             )
+            logs.append(log)
+            if not _report(f"{subject.name}/{agent}", log):
+                failed.append(f"{subject.name}/{agent}")
+    if failed:
+        raise RunFailed(
+            f"These runs failed: {', '.join(failed)}. See their logs in "
+            f"{config.paths.logs} and check the model id and provider."
+        )
     return logs
+
+
+def _report(label: str, log: EvalLog) -> bool:
+    """Print how many samples completed, and say whether the run is usable."""
+    samples = log.samples or []
+    errored = sum(sample.error is not None for sample in samples)
+    print(f"{label}: {len(samples) - errored} completed, {errored} errored")
+    return log.status == "success" and bool(samples) and errored <= len(samples) / 2
 
 
 def _require_providers(subjects: list[ModelSpec]) -> None:

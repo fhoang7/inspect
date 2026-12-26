@@ -252,6 +252,32 @@ def test_run_subjects_labels_each_log(tmp_path, offline):
     }
 
 
+def test_a_run_where_every_sample_errors_fails_loudly(
+    tmp_path, offline, monkeypatch, capsys
+):
+    async def provider_down(*args, **kwargs):
+        raise RuntimeError("provider down")
+
+    monkeypatch.setattr(MockLLM, "generate", provider_down)
+    models = {"mock": {"id": "mockllm/model"}, "judge": {"id": "mockllm/model"}}
+    summaries = yaml.safe_load(EXPERIMENT.read_text())["summaries"]
+    experiment = write_experiment(
+        tmp_path,
+        models=models,
+        subjects=["mock"],
+        summaries=summaries | {"summarizers": ["mock"]},
+    )
+    build_task = subjects.build_task
+
+    def without_docker(config, agent, correct, sandbox_spec):
+        return build_task(config, agent, correct, "local")
+
+    monkeypatch.setattr(subjects, "build_task", without_docker)
+    with pytest.raises(SystemExit, match="mock/minimal"):
+        cli.main(["--config", str(experiment), "run"])
+    assert "0 completed, 1 errored" in capsys.readouterr().out
+
+
 def test_run_refuses_unpinned_openrouter_models():
     with pytest.raises(ValueError, match="small, large"):
         subjects.run_subjects(load_config(EXPERIMENT))

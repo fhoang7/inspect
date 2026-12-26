@@ -1,9 +1,10 @@
 """The one command: cot-summary <stage>."""
 
 import argparse
+import sys
 
 from cot_summary.config import AGENTS, SPLITS, Config, RunConfig, load_config
-from cot_summary.subjects import run_subjects
+from cot_summary.subjects import RunFailed, run_subjects
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -24,6 +25,8 @@ def main(argv: list[str] | None = None) -> None:
         run_subjects(config)
     except ValueError as ex:
         parser.error(str(ex))
+    except RunFailed as ex:
+        sys.exit(f"cot-summary: {ex}")
 
 
 def with_overrides(
