@@ -244,6 +244,7 @@ def test_run_subjects_labels_each_log(tmp_path, offline):
     config = config.model_copy(update={"subjects": [mock]})
     [log] = subjects.run_subjects(config, sandbox_spec="local")
     assert log.status == "success", log.error
+    assert log.plan.config.max_retries == config.run.max_retries == 8
     assert log.eval.metadata == {
         "subject": "mock",
         "provider": None,

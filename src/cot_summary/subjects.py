@@ -131,6 +131,7 @@ def run_subjects(
                 model=subject.id,
                 model_args=subject.model_args(),
                 epochs=config.run.epochs,
+                max_retries=config.run.max_retries,
                 log_dir=str(config.paths.logs),
                 fail_on_error=False,
                 metadata={

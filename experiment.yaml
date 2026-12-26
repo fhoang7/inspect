@@ -19,6 +19,7 @@ run:
   limit: null               # number of tasks; 5 for the pilot
   max_attempts: 3
   message_limit: 30
+  max_retries: 8            # per request, so an outage ends in an error
 
 summaries:
   summarizers: [small, large, outside]

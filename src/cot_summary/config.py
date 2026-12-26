@@ -38,6 +38,7 @@ class RunConfig(Settings):
     limit: int | None = None
     max_attempts: int = 3
     message_limit: int = 30
+    max_retries: int = 8  # per model request; Inspect's default is unlimited
 
 
 class SummaryConfig(Settings):
