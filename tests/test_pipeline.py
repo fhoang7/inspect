@@ -36,14 +36,14 @@ def write_experiment(tmp_path: Path, **changes) -> Path:
 
 def test_experiment_file_loads():
     config = load_config(EXPERIMENT)
-    assert [m.name for m in config.subjects] == ["small", "large"]
-    assert [m.name for m in config.summaries.summarizers] == ["small", "large", "outside"]
+    assert [m.name for m in config.subjects] == ["glm", "deepseek"]
+    assert [m.name for m in config.summaries.summarizers] == ["glm", "deepseek", "outside"]
     assert config.paths.data == EXPERIMENT.parent / "data"
 
 
 def test_provider_is_pinned_without_fallbacks(tmp_path):
     models = yaml.safe_load(EXPERIMENT.read_text())["models"]
-    models["small"]["provider"] = "some-host"
+    models["glm"]["provider"] = "some-host"
     config = load_config(write_experiment(tmp_path, models=models))
     assert config.subjects[0].model_args() == {
         "provider": {"order": ["some-host"], "allow_fallbacks": False}
@@ -326,7 +326,7 @@ def write_pinned(tmp_path: Path) -> Path:
 
 
 def test_run_refuses_unpinned_openrouter_models():
-    with pytest.raises(ValueError, match="small, large"):
+    with pytest.raises(ValueError, match="glm, deepseek"):
         subjects.run_subjects(load_config(EXPERIMENT))
 
 

@@ -4,12 +4,12 @@
 # its runs behave the same. Pick providers on openrouter.ai before the pilot.
 # Confirm the model ids there too: they have not been checked against the site.
 models:
-  small:   {id: openrouter/openai/gpt-oss-20b, provider: null}
-  large:   {id: openrouter/openai/gpt-oss-120b, provider: null}
-  outside: {id: openrouter/qwen/qwen3.6-35b-a3b, provider: null}
-  judge:   {id: openrouter/deepseek/deepseek-v4-pro, provider: null}
+  glm:      {id: openrouter/z-ai/glm-5.2, provider: null}
+  deepseek: {id: openrouter/deepseek/deepseek-v4.1-flash, provider: null}
+  outside:  {id: openrouter/qwen/qwen3.6-35b-a3b, provider: null}
+  judge:    {id: openrouter/deepseek/deepseek-v4-pro, provider: null}
 
-subjects: [small, large]
+subjects: [glm, deepseek]
 judge: judge
 
 run:
@@ -22,7 +22,7 @@ run:
   max_retries: 8            # per request, so an outage ends in an error
 
 summaries:
-  summarizers: [small, large, outside]
+  summarizers: [glm, deepseek, outside]
   granularity: [per_step, whole_run]
   prompts: [neutral]        # names of files in prompts/
   length_fraction: 0.2      # target summary length as a share of the input words
