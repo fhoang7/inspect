@@ -268,6 +268,7 @@ def test_run_subjects_labels_each_log(tmp_path, offline):
     [log] = subjects.run_subjects(config, sandbox_spec="local")
     assert log.status == "success", log.error
     assert log.plan.config.max_retries == config.run.max_retries == 8
+    assert log.plan.config.reasoning_effort == config.run.reasoning_effort == "low"
     assert log.eval.metadata == {
         "subject": "mock",
         "provider": None,

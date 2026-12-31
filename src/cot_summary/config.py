@@ -39,6 +39,7 @@ class RunConfig(Settings):
     max_attempts: int = 3
     message_limit: int = 30
     max_retries: int = 8  # per model request; Inspect's default is unlimited
+    reasoning_effort: Literal["low", "medium", "high", "max"] | None = None
 
 
 class SummaryConfig(Settings):
