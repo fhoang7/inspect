@@ -13,7 +13,7 @@ You need Python 3.11+, [uv](https://docs.astral.sh/uv/) and Docker.
 
 ```bash
 uv sync                 # installs the pinned dependencies
-cp .env.example .env    # then add your OpenRouter key
+cp .env.example .env    # then add your Modal URLs and token
 uv run pytest
 ```
 
@@ -21,8 +21,8 @@ Models, tasks and summary conditions are set in `experiment.yaml`.
 
 ## Run the subject models
 
-Before the first run, choose an OpenRouter provider for each subject model in
-`experiment.yaml`, and put a spending limit on your key.
+Before the first run, fill in `.env` with the URL of each Modal endpoint and your
+proxy token, and set a budget in Modal.
 
 ```bash
 uv run cot-summary run --limit 5     # pilot: 5 tasks, costs money

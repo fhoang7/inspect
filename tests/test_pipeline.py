@@ -316,20 +316,15 @@ def test_an_interrupted_run_stops_with_a_clear_message(
 ):
     monkeypatch.setattr(subjects, "eval", lambda *args, **kwargs: [])
     with pytest.raises(SystemExit, match="Interrupted"):
-        cli.main(["--config", str(write_pinned(tmp_path)), "run"])
-
-
-def write_pinned(tmp_path: Path, provider: str | None = "some-host") -> Path:
-    """The real experiment with the same provider set for every model."""
-    models = yaml.safe_load(EXPERIMENT.read_text())["models"]
-    for spec in models.values():
-        spec["provider"] = provider
-    return write_experiment(tmp_path, models=models)
+        cli.main(["--config", str(write_experiment(tmp_path)), "run"])
 
 
 def test_run_refuses_unpinned_openrouter_models(tmp_path):
+    models = yaml.safe_load(EXPERIMENT.read_text())["models"]
+    for spec in models.values():
+        spec["id"] = "openrouter/some/model"
     with pytest.raises(ValueError, match="glm, deepseek"):
-        subjects.run_subjects(load_config(write_pinned(tmp_path, None)))
+        subjects.run_subjects(load_config(write_experiment(tmp_path, models=models)))
 
 
 def test_command_line_settings_override_the_file(monkeypatch):

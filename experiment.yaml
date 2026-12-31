@@ -1,13 +1,13 @@
 # Every value that varies between runs lives here; the code holds the behavior.
 
-# Each model is pinned to one OpenRouter provider (no fallbacks) so that all of
-# its runs behave the same. Pick providers on openrouter.ai before the pilot.
-# Confirm the model ids there too: they have not been checked against the site.
+# Each model is a Modal endpoint with its own URL. For an id of the form
+# openai-api/<prefix>/<model>, Inspect reads <PREFIX>_BASE_URL and
+# <PREFIX>_API_KEY from .env, with "-" in the prefix written as "_".
 models:
-  glm:      {id: openrouter/z-ai/glm-5.3-flash, provider: modal}
-  deepseek: {id: openrouter/deepseek/deepseek-v4.1-flash, provider: modal}
-  outside:  {id: openrouter/qwen/qwen4-35b-a3b, provider: modal}
-  judge:    {id: openrouter/qwen/qwen4-35b-a3b, provider: modal}
+  glm:      {id: openai-api/modal-glm/glm-5-3-flash}
+  deepseek: {id: openai-api/modal-deepseek/deepseek-v4-1-flash}
+  outside:  {id: openai-api/modal-qwen/qwen4-35b-a3b}
+  judge:    {id: openai-api/modal-qwen/qwen4-35b-a3b}
 
 subjects: [glm, deepseek]
 judge: judge
