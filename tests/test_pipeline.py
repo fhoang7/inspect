@@ -41,10 +41,15 @@ def test_experiment_file_loads():
     assert config.paths.data == EXPERIMENT.parent / "data"
 
 
+def test_tools_are_not_strict_on_openai_compatible_endpoints():
+    for subject in load_config(EXPERIMENT).subjects:
+        assert subject.model_args() == {"strict_tools": False}
+
+
 def test_provider_is_pinned_without_fallbacks(tmp_path):
     models = yaml.safe_load(EXPERIMENT.read_text())["models"]
-    models["glm"]["provider"] = "some-host"
-    models["deepseek"]["provider"] = None
+    models["glm"] = {"id": "openrouter/some/model", "provider": "some-host"}
+    models["deepseek"] = {"id": "openrouter/some/model"}
     config = load_config(write_experiment(tmp_path, models=models))
     assert config.subjects[0].model_args() == {
         "provider": {"order": ["some-host"], "allow_fallbacks": False}

@@ -25,10 +25,15 @@ class ModelSpec(Settings):
     provider: str | None = None
 
     def model_args(self) -> dict[str, Any]:
-        """Arguments for Inspect's get_model that pin the OpenRouter provider."""
-        if self.provider is None:
-            return {}
-        return {"provider": {"order": [self.provider], "allow_fallbacks": False}}
+        """Arguments for Inspect's get_model."""
+        args: dict[str, Any] = {}
+        if self.id.startswith("openai-api/"):
+            # Inspect marks tools as strict by default, and Modal's DeepSeek
+            # endpoint rejects a strict tool that has optional parameters
+            args["strict_tools"] = False
+        if self.provider is not None:  # pin the OpenRouter provider
+            args["provider"] = {"order": [self.provider], "allow_fallbacks": False}
+        return args
 
 
 class RunConfig(Settings):
