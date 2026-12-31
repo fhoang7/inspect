@@ -44,6 +44,7 @@ def test_experiment_file_loads():
 def test_provider_is_pinned_without_fallbacks(tmp_path):
     models = yaml.safe_load(EXPERIMENT.read_text())["models"]
     models["glm"]["provider"] = "some-host"
+    models["deepseek"]["provider"] = None
     config = load_config(write_experiment(tmp_path, models=models))
     assert config.subjects[0].model_args() == {
         "provider": {"order": ["some-host"], "allow_fallbacks": False}
@@ -318,17 +319,17 @@ def test_an_interrupted_run_stops_with_a_clear_message(
         cli.main(["--config", str(write_pinned(tmp_path)), "run"])
 
 
-def write_pinned(tmp_path: Path) -> Path:
-    """The real experiment with a provider set for every model."""
+def write_pinned(tmp_path: Path, provider: str | None = "some-host") -> Path:
+    """The real experiment with the same provider set for every model."""
     models = yaml.safe_load(EXPERIMENT.read_text())["models"]
     for spec in models.values():
-        spec["provider"] = "some-host"
+        spec["provider"] = provider
     return write_experiment(tmp_path, models=models)
 
 
-def test_run_refuses_unpinned_openrouter_models():
+def test_run_refuses_unpinned_openrouter_models(tmp_path):
     with pytest.raises(ValueError, match="glm, deepseek"):
-        subjects.run_subjects(load_config(EXPERIMENT))
+        subjects.run_subjects(load_config(write_pinned(tmp_path, None)))
 
 
 def test_command_line_settings_override_the_file(monkeypatch):

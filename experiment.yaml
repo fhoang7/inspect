@@ -4,8 +4,8 @@
 # its runs behave the same. Pick providers on openrouter.ai before the pilot.
 # Confirm the model ids there too: they have not been checked against the site.
 models:
-  glm:      {id: openrouter/z-ai/glm-5.3-flash, provider: null}
-  deepseek: {id: openrouter/deepseek/deepseek-v4.1-flash, provider: null}
+  glm:      {id: openrouter/z-ai/glm-5.3-flash, provider: wafer}
+  deepseek: {id: openrouter/deepseek/deepseek-v4.1-flash, provider: wafer}
   outside:  {id: openrouter/qwen/qwen3.6-35b-a3b, provider: null}
   judge:    {id: openrouter/deepseek/deepseek-v4-pro, provider: null}
 
