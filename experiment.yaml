@@ -7,7 +7,7 @@ models:
   glm:      {id: openai-api/modal-glm/glm-5-3-flash}
   deepseek: {id: openai-api/modal-deepseek/deepseek-v4-1-flash}
   outside:  {id: openai-api/modal-qwen/qwen4-35b-a3b}
-  judge:    {id: openai-api/modal-qwen/qwen4-35b-a3b}
+  judge:    {id: openai-api/modal-kimi/kimi-k3-2-flash}
 
 subjects: [glm, deepseek]
 judge: judge
@@ -23,7 +23,7 @@ run:
   reasoning_effort: low     # subject models; keep it the same across runs you compare
 
 summaries:
-  summarizers: [glm, deepseek, outside]
+  summarizers: [outside]
   granularity: [per_step, whole_run]
   prompts: [neutral]        # names of files in prompts/
   length_fraction: 0.2      # target summary length as a share of the input words

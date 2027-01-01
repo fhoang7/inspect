@@ -37,7 +37,7 @@ def write_experiment(tmp_path: Path, **changes) -> Path:
 def test_experiment_file_loads():
     config = load_config(EXPERIMENT)
     assert [m.name for m in config.subjects] == ["glm", "deepseek"]
-    assert [m.name for m in config.summaries.summarizers] == ["glm", "deepseek", "outside"]
+    assert [m.name for m in config.summaries.summarizers] == ["outside"]
     assert config.paths.data == EXPERIMENT.parent / "data"
 
 
