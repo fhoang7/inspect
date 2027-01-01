@@ -4,6 +4,7 @@ import argparse
 import sys
 
 from cot_summary.config import AGENTS, SPLITS, Config, RunConfig, load_config
+from cot_summary.extract import ExtractFailed, extract_transcripts
 from cot_summary.subjects import RunFailed, run_subjects
 
 
@@ -17,15 +18,18 @@ def main(argv: list[str] | None = None) -> None:
     run.add_argument("--agent", choices=AGENTS, help="run only this agent")
     run.add_argument("--split", choices=SPLITS, help="e.g. original for the control")
 
+    commands.add_parser("extract", help="collect the raw reasoning from the logs")
+
     args = parser.parse_args(argv)
     try:
-        config = with_overrides(
-            load_config(args.config), args.limit, args.agent, args.split
-        )
-        run_subjects(config)
+        config = load_config(args.config)
+        if args.command == "extract":
+            extract_transcripts(config)
+        else:
+            run_subjects(with_overrides(config, args.limit, args.agent, args.split))
     except ValueError as ex:
         parser.error(str(ex))
-    except RunFailed as ex:
+    except (RunFailed, ExtractFailed) as ex:
         sys.exit(f"cot-summary: {ex}")
 
 

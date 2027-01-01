@@ -5,4 +5,5 @@ __pycache__/
 
 # Eval logs and derived data
 logs/
+logs-test/
 data/

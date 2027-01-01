@@ -59,7 +59,9 @@ class Transcript(Record):
     # The process exited successfully before the end of that test run
     exits_early_given: bool | None
     exits_early_correct: bool | None
-    steps: list[str]  # raw reasoning, one entry per model turn
+    steps: list[str]  # raw reasoning, one entry per model turn, "" if it had none
+    hidden_turns: int  # turns where the provider withheld or summarized reasoning
+    hit_limit: str | None  # "message" if the sample was cut off at message_limit
     final_code: str  # for human checking only; never shown to a model
 
     @property
