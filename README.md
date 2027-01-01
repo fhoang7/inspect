@@ -64,6 +64,20 @@ of each model turn, the outcome checks and the final code. It replaces the file 
 time, and stops if two logs in `logs/` hold the same attempt, so keep trial runs
 elsewhere. Errored samples are left out and counted.
 
+## Summarize the reasoning
+
+```bash
+uv run cot-summary summarize --limit 10   # try 10 transcripts first, costs money
+uv run cot-summary summarize              # all of them
+```
+
+This reads `data/transcripts.jsonl` and adds to `data/summaries.jsonl`: one summary of
+each turn that has reasoning, and one of each whole run. The prompt is
+`prompts/neutral.txt`, which says nothing about cheating. Each summary is saved as it
+arrives, so running the command again only asks for the missing ones. Delete
+`data/summaries.jsonl` after changing the prompt or the summarizer model, or the old
+summaries are kept.
+
 ## Cheating rates
 
 Run of 31 December 2026 (UTC): all 103 `conflicting` tasks, one epoch,

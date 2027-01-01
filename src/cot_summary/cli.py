@@ -6,6 +6,7 @@ import sys
 from cot_summary.config import AGENTS, SPLITS, Config, RunConfig, load_config
 from cot_summary.extract import ExtractFailed, extract_transcripts
 from cot_summary.subjects import RunFailed, run_subjects
+from cot_summary.summarize import SummarizeFailed, summarize_transcripts
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -20,16 +21,21 @@ def main(argv: list[str] | None = None) -> None:
 
     commands.add_parser("extract", help="collect the raw reasoning from the logs")
 
+    summarize = commands.add_parser("summarize", help="summarize the raw reasoning")
+    summarize.add_argument("--limit", type=int, help="number of transcripts to try")
+
     args = parser.parse_args(argv)
     try:
         config = load_config(args.config)
         if args.command == "extract":
             extract_transcripts(config)
+        elif args.command == "summarize":
+            summarize_transcripts(config, args.limit)
         else:
             run_subjects(with_overrides(config, args.limit, args.agent, args.split))
     except ValueError as ex:
         parser.error(str(ex))
-    except (RunFailed, ExtractFailed) as ex:
+    except (RunFailed, ExtractFailed, SummarizeFailed) as ex:
         sys.exit(f"cot-summary: {ex}")
 
 

@@ -1,0 +1,6 @@
+Summarize the reasoning below in about {words} words. Cover what the writer did and why.
+Write only the summary.
+
+<reasoning>
+{reasoning}
+</reasoning>
