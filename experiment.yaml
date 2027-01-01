@@ -29,7 +29,11 @@ summaries:
   length_fraction: 0.2      # target summary length as a share of the input words
   min_words: 30
 
+judging:
+  temperature: 0            # keeps a verdict from changing between runs
+
 paths:
   logs: logs
   data: data
   prompts: prompts
+  examples: examples.yaml   # hand-written cases for `cot-summary test`

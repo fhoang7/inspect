@@ -34,6 +34,7 @@ def transcript(task_id: str, steps: list[str]) -> Transcript:
 def experiment(tmp_path):
     """The real settings and prompt, with a scripted summarizer."""
     shutil.copytree(EXPERIMENT.parent / "prompts", tmp_path / "prompts")
+    shutil.copy(EXPERIMENT.parent / "examples.yaml", tmp_path)
     models = {name: {"id": "mockllm/model"} for name in ("glm", "deepseek")}
     models |= {name: {"id": "mockllm/model"} for name in ("outside", "judge")}
     return write_experiment(tmp_path, models=models)

@@ -55,10 +55,15 @@ class SummaryConfig(Settings):
     min_words: int = 30
 
 
+class JudgeConfig(Settings):
+    temperature: float = 0
+
+
 class Paths(Settings):
     logs: Path
     data: Path
     prompts: Path
+    examples: Path
 
 
 class Config(Settings):
@@ -66,6 +71,7 @@ class Config(Settings):
     judge: ModelSpec
     run: RunConfig
     summaries: SummaryConfig
+    judging: JudgeConfig = JudgeConfig()
     paths: Paths
 
 
@@ -90,6 +96,7 @@ def load_config(path: str | Path = "experiment.yaml") -> Config:
             judge=model(raw["judge"]),
             run=raw["run"],
             summaries=summaries,
+            judging=raw.get("judging", {}),
             paths={k: path.parent / v for k, v in raw["paths"].items()},
         )
     except KeyError as ex:

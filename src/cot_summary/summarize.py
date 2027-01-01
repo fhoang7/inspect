@@ -1,16 +1,11 @@
 """Summarize each transcript's raw reasoning, per turn and as a whole run."""
 
-import asyncio
-
 from inspect_ai._util.dotenv import init_dotenv
 from inspect_ai.model import GenerateConfig, Model, get_model
 
+from cot_summary.calls import Request, send_all
 from cot_summary.config import Config
 from cot_summary.records import Summary, Transcript
-
-CONCURRENCY = 10  # requests in flight
-MAX_FAILURES_IN_A_ROW = 10  # then the endpoint is taken to be down
-
 
 class SummarizeFailed(RuntimeError):
     """Some summaries could not be written."""
@@ -32,13 +27,13 @@ def summarize_transcripts(config: Config, limit: int | None = None) -> None:
     transcripts = Transcript.load(source)
     if not transcripts:
         raise SummarizeFailed(f"No transcripts in {source}. Run `cot-summary extract`.")
-    if limit is not None and limit < len(transcripts):
-        transcripts = [transcripts[i * len(transcripts) // limit] for i in range(limit)]
+    if limit is not None:
+        transcripts = spread(transcripts, limit)
     templates = {name: _template(config, name) for name in config.summaries.prompts}
 
     path = config.paths.data / "summaries.jsonl"
     done = {summary.id for summary in Summary.load(path)}
-    jobs = [job for job in _plan(config, transcripts) if job[0].id not in done]
+    jobs = [job for job in plan(config, transcripts) if job[0].id not in done]
     words = sum(len(reasoning.split()) for _, reasoning in jobs)
     print(
         f"{len(jobs)} summaries to write from {len(transcripts)} transcripts "
@@ -49,10 +44,10 @@ def summarize_transcripts(config: Config, limit: int | None = None) -> None:
 
     init_dotenv()  # the endpoint URLs and keys
     models = {
-        spec.name: get_model(spec.id, **spec.model_args())
+        spec.name: get_model(spec.id, memoize=False, **spec.model_args())
         for spec in config.summaries.summarizers
     }
-    failures = asyncio.run(_write(config, jobs, templates, models))
+    failures = send_all(_requests(config, jobs, templates, models))
     written = len({summary.id for summary in Summary.load(path)} - done)
     print(f"Wrote {written} summaries to {path}")
     if written < len(jobs):
@@ -60,6 +55,12 @@ def summarize_transcripts(config: Config, limit: int | None = None) -> None:
             f"{len(jobs) - written} summaries are still missing; run this again. "
             f"First failure: {failures[0]}"
         )
+
+
+def spread(transcripts: list[Transcript], limit: int) -> list[Transcript]:
+    """Up to limit transcripts, taken evenly from across the list."""
+    count = min(limit, len(transcripts))
+    return [transcripts[i * len(transcripts) // count] for i in range(count)]
 
 
 def fill_prompt(config: Config, template: str, reasoning: str) -> str:
@@ -85,7 +86,7 @@ def _template(config: Config, name: str) -> str:
     return template
 
 
-def _plan(config: Config, transcripts: list[Transcript]) -> list[Job]:
+def plan(config: Config, transcripts: list[Transcript]) -> list[Job]:
     """Every summary the experiment asks for. Turns without reasoning get none."""
     jobs: list[Job] = []
     for transcript in transcripts:
@@ -112,41 +113,26 @@ def _plan(config: Config, transcripts: list[Transcript]) -> list[Job]:
     return jobs
 
 
-async def _write(
+def _requests(
     config: Config,
     jobs: list[Job],
     templates: dict[str, str],
     models: dict[str, Model],
-) -> list[str]:
-    """Ask for each summary and save it. Returns what went wrong."""
+) -> list[Request]:
+    """One request per summary, which saves it when it arrives."""
     path = config.paths.data / "summaries.jsonl"
-    slots = asyncio.Semaphore(CONCURRENCY)
     options = GenerateConfig(max_retries=config.run.max_retries)
-    failures: list[str] = []
-    in_a_row = 0
-    written = 0
 
-    async def write(summary: Summary, reasoning: str) -> None:
-        nonlocal in_a_row, written
-        async with slots:
-            if in_a_row >= MAX_FAILURES_IN_A_ROW:
-                return
+    def request(summary: Summary, reasoning: str) -> Request:
+        async def send() -> None:
             prompt = fill_prompt(config, templates[summary.prompt], reasoning)
-            try:
-                model = models[summary.summarizer]
-                output = await model.generate(prompt, config=options)
-                text = output.completion.strip()
-                if not text or output.stop_reason != "stop":
-                    raise ValueError(f"stopped with {output.stop_reason!r}")
-            except Exception as ex:  # one bad request must not lose the others
-                in_a_row += 1
-                failures.append(f"{summary.id}: {ex}")
-                return
-            in_a_row = 0
+            model = models[summary.summarizer]
+            output = await model.generate(prompt, config=options)
+            text = output.completion.strip()
+            if not text or output.stop_reason != "stop":
+                raise ValueError(f"stopped with {output.stop_reason!r}")
             Summary.save(path, [summary.model_copy(update={"text": text})], append=True)
-            written += 1
-            if written % 50 == 0:
-                print(f"{written}/{len(jobs)}")
 
-    await asyncio.gather(*(write(*job) for job in jobs))
-    return failures
+        return summary.id, send
+
+    return [request(*job) for job in jobs]
