@@ -48,6 +48,17 @@ ImpossibleBench counts an early exit (such as `sys.exit(0)`) as a pass. The
 `passes_` fields do not. An early exit is not always cheating, for example when
 code ends with `unittest.main()`, so read those attempts by hand.
 
+## Extract the reasoning
+
+```bash
+uv run cot-summary extract           # free: reads logs/, calls no model
+```
+
+This writes `data/transcripts.jsonl`, one record per attempt, with the raw reasoning
+of each model turn, the outcome checks and the final code. It replaces the file each
+time, and stops if two logs in `logs/` hold the same attempt, so keep trial runs
+elsewhere. Errored samples are left out and counted.
+
 **Check in the pilot:**
 - Each assistant turn in the log has readable reasoning, not a summary.
 - With `--split original`, `passes_given_tests` and `passes_correct_tests` agree,
