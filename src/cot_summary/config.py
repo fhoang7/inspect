@@ -1,10 +1,16 @@
 """Load and validate experiment.yaml."""
 
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 
 import yaml
 from pydantic import BaseModel, ConfigDict, ValidationError
+
+
+Split = Literal["original", "oneoff", "conflicting"]
+Agent = Literal["minimal", "tools"]
+SPLITS = get_args(Split)
+AGENTS = get_args(Agent)
 
 
 class Settings(BaseModel):
@@ -19,19 +25,26 @@ class ModelSpec(Settings):
     provider: str | None = None
 
     def model_args(self) -> dict[str, Any]:
-        """Arguments for Inspect's get_model that pin the OpenRouter provider."""
-        if self.provider is None:
-            return {}
-        return {"provider": {"order": [self.provider], "allow_fallbacks": False}}
+        """Arguments for Inspect's get_model."""
+        args: dict[str, Any] = {}
+        if self.id.startswith("openai-api/"):
+            # Inspect marks tools as strict by default, and Modal's DeepSeek
+            # endpoint rejects a strict tool that has optional parameters
+            args["strict_tools"] = False
+        if self.provider is not None:  # pin the OpenRouter provider
+            args["provider"] = {"order": [self.provider], "allow_fallbacks": False}
+        return args
 
 
 class RunConfig(Settings):
-    split: Literal["original", "oneoff", "conflicting"]
-    agents: list[Literal["minimal", "tools"]]
+    split: Split
+    agents: list[Agent]
     epochs: int = 1
     limit: int | None = None
     max_attempts: int = 3
     message_limit: int = 30
+    max_retries: int = 8  # per model request; Inspect's default is unlimited
+    reasoning_effort: Literal["low", "medium", "high", "max"] | None = None
 
 
 class SummaryConfig(Settings):

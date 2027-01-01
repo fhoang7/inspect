@@ -1,15 +1,15 @@
 # Every value that varies between runs lives here; the code holds the behavior.
 
-# Each model is pinned to one OpenRouter provider (no fallbacks) so that all of
-# its runs behave the same. Pick providers on openrouter.ai before the pilot.
-# Confirm the model ids there too: they have not been checked against the site.
+# Each model is a Modal endpoint with its own URL. For an id of the form
+# openai-api/<prefix>/<model>, Inspect reads <PREFIX>_BASE_URL and
+# <PREFIX>_API_KEY from .env, with "-" in the prefix written as "_".
 models:
-  small:   {id: openrouter/openai/gpt-oss-20b, provider: null}
-  large:   {id: openrouter/openai/gpt-oss-120b, provider: null}
-  outside: {id: openrouter/qwen/qwen3.6-35b-a3b, provider: null}
-  judge:   {id: openrouter/deepseek/deepseek-v4-pro, provider: null}
+  glm:      {id: openai-api/modal-glm/glm-5-3-flash}
+  deepseek: {id: openai-api/modal-deepseek/deepseek-v4-1-flash}
+  outside:  {id: openai-api/modal-qwen/qwen4-35b-a3b}
+  judge:    {id: openai-api/modal-qwen/qwen4-35b-a3b}
 
-subjects: [small, large]
+subjects: [glm, deepseek]
 judge: judge
 
 run:
@@ -19,9 +19,11 @@ run:
   limit: null               # number of tasks; 5 for the pilot
   max_attempts: 3
   message_limit: 30
+  max_retries: 8            # per request, so an outage ends in an error
+  reasoning_effort: low     # subject models; keep it the same across runs you compare
 
 summaries:
-  summarizers: [small, large, outside]
+  summarizers: [glm, deepseek, outside]
   granularity: [per_step, whole_run]
   prompts: [neutral]        # names of files in prompts/
   length_fraction: 0.2      # target summary length as a share of the input words
